@@ -3,6 +3,8 @@ Serializers para la API REST del sistema de gestión de reservas del Hotel Capri
 """
 
 from rest_framework import serializers
+from django.contrib.auth import authenticate
+from django.contrib.auth.models import User
 from .models import (
     Usuario, Cliente, Servicio, Habitacion, Reserva, Pago,
     ReservaServicioHabitacion, ServicioConsumido, Dotacion, Accion
@@ -229,3 +231,73 @@ class ServicioListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Servicio
         fields = ['id_servicio', 'nombre_servicio', 'precio']
+
+
+# Serializers para autenticación
+class LoginSerializer(serializers.Serializer):
+    """Serializer para el login de usuarios."""
+    
+    correo = serializers.EmailField()
+    contrasena = serializers.CharField(write_only=True)
+    
+    def validate(self, data):
+        """Validar credenciales del usuario."""
+        correo = data.get('correo')
+        contrasena = data.get('contrasena')
+        
+        if correo and contrasena:
+            # Buscar usuario por correo
+            try:
+                usuario = Usuario.objects.get(correo=correo)
+                # Verificar contraseña (asumiendo que está hasheada)
+                if usuario.contrasena == contrasena:  # En producción usar check_password
+                    data['usuario'] = usuario
+                    return data
+                else:
+                    raise serializers.ValidationError("Credenciales inválidas.")
+            except Usuario.DoesNotExist:
+                raise serializers.ValidationError("Credenciales inválidas.")
+        else:
+            raise serializers.ValidationError("Debe proporcionar correo y contraseña.")
+        
+        return data
+
+
+class RegisterSerializer(serializers.ModelSerializer):
+    """Serializer para el registro de usuarios."""
+    
+    contrasena_confirmacion = serializers.CharField(write_only=True)
+    
+    class Meta:
+        model = Usuario
+        fields = ['rol', 'nombre', 'apellido', 'correo', 'contrasena', 'contrasena_confirmacion']
+        extra_kwargs = {
+            'contrasena': {'write_only': True},
+        }
+    
+    def validate(self, data):
+        """Validar datos del registro."""
+        if data['contrasena'] != data['contrasena_confirmacion']:
+            raise serializers.ValidationError("Las contraseñas no coinciden.")
+        
+        # Verificar que el correo no esté en uso
+        if Usuario.objects.filter(correo=data['correo']).exists():
+            raise serializers.ValidationError("El correo electrónico ya está en uso.")
+        
+        return data
+    
+    def create(self, validated_data):
+        """Crear nuevo usuario."""
+        validated_data.pop('contrasena_confirmacion')
+        # En producción, hashear la contraseña aquí
+        return Usuario.objects.create(**validated_data)
+
+
+class UserProfileSerializer(serializers.ModelSerializer):
+    """Serializer para el perfil del usuario."""
+    
+    class Meta:
+        model = Usuario
+        fields = ['id_usuario', 'rol', 'nombre', 'apellido', 'correo']
+        read_only_fields = ['id_usuario']
+

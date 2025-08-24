@@ -4,6 +4,7 @@ URLs para la API REST del sistema de gestión de reservas del Hotel Capri.
 
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
+from rest_framework_simplejwt.views import TokenRefreshView
 from . import views
 
 # Crear router para los ViewSets
@@ -25,6 +26,14 @@ urlpatterns = [
     # Incluir todas las rutas del router
     path('api/', include(router.urls)),
     
+    # Rutas de autenticación
+    path('api/auth/login/', views.LoginView.as_view(), name='login'),
+    path('api/auth/register/', views.RegisterView.as_view(), name='register'),
+    path('api/auth/logout/', views.LogoutView.as_view(), name='logout'),
+    path('api/auth/profile/', views.UserProfileView.as_view(), name='profile'),
+    path('api/auth/refresh/', views.RefreshTokenView.as_view(), name='refresh'),
+    
     # Rutas adicionales específicas si las necesitas
     path('api/auth/', include('rest_framework.urls')),
 ]
+

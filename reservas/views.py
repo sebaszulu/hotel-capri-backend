@@ -5,7 +5,9 @@ Vistas para la API REST del sistema de gestión de reservas del Hotel Capri.
 from rest_framework import viewsets, status, filters
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework.permissions import IsAuthenticatedOrReadOnly, AllowAny, IsAuthenticated
+from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
 from django_filters.rest_framework import DjangoFilterBackend
 from django.db.models import Q
 from datetime import datetime, timedelta
@@ -19,7 +21,7 @@ from .serializers import (
     ReservaSerializer, PagoSerializer, ReservaServicioHabitacionSerializer,
     ServicioConsumidoSerializer, DotacionSerializer, AccionSerializer,
     ClienteListSerializer, HabitacionListSerializer, ReservaListSerializer,
-    ServicioListSerializer
+    ServicioListSerializer, LoginSerializer, RegisterSerializer, UserProfileSerializer
 )
 
 
@@ -306,3 +308,148 @@ class AccionViewSet(viewsets.ModelViewSet):
         acciones = Accion.objects.filter(fecha_hora__gte=fecha_limite)
         serializer = self.get_serializer(acciones, many=True)
         return Response(serializer.data)
+
+
+# Vistas de autenticación
+class LoginView(APIView):
+    """Vista para el login de usuarios."""
+    
+    permission_classes = [AllowAny]
+    
+    def post(self, request):
+        """Procesar login de usuario."""
+        serializer = LoginSerializer(data=request.data)
+        if serializer.is_valid():
+            usuario = serializer.validated_data['usuario']
+            
+            # Generar tokens JWT
+            refresh = RefreshToken.for_user(usuario)
+            
+            return Response({
+                'message': 'Login exitoso',
+                'user': {
+                    'id': usuario.id_usuario,
+                    'nombre': usuario.nombre,
+                    'apellido': usuario.apellido,
+                    'correo': usuario.correo,
+                    'rol': usuario.rol
+                },
+                'tokens': {
+                    'access': str(refresh.access_token),
+                    'refresh': str(refresh)
+                }
+            }, status=status.HTTP_200_OK)
+        
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class RegisterView(APIView):
+    """Vista para el registro de usuarios."""
+    
+    permission_classes = [AllowAny]
+    
+    def post(self, request):
+        """Procesar registro de usuario."""
+        serializer = RegisterSerializer(data=request.data)
+        if serializer.is_valid():
+            usuario = serializer.save()
+            
+            # Generar tokens JWT para el nuevo usuario
+            refresh = RefreshToken.for_user(usuario)
+            
+            return Response({
+                'message': 'Usuario registrado exitosamente',
+                'user': {
+                    'id': usuario.id_usuario,
+                    'nombre': usuario.nombre,
+                    'apellido': usuario.apellido,
+                    'correo': usuario.correo,
+                    'rol': usuario.rol
+                },
+                'tokens': {
+                    'access': str(refresh.access_token),
+                    'refresh': str(refresh)
+                }
+            }, status=status.HTTP_201_CREATED)
+        
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class LogoutView(APIView):
+    """Vista para el logout de usuarios."""
+    
+    permission_classes = [IsAuthenticated]
+    
+    def post(self, request):
+        """Procesar logout de usuario."""
+        try:
+            refresh_token = request.data.get('refresh_token')
+            if refresh_token:
+                token = RefreshToken(refresh_token)
+                token.blacklist()
+            
+            return Response({
+                'message': 'Logout exitoso'
+            }, status=status.HTTP_200_OK)
+        except Exception as e:
+            return Response({
+                'error': 'Token inválido'
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+
+class UserProfileView(APIView):
+    """Vista para obtener y actualizar el perfil del usuario."""
+    
+    permission_classes = [IsAuthenticated]
+    
+    def get(self, request):
+        """Obtener perfil del usuario autenticado."""
+        # Aquí necesitarías mapear el usuario de Django con tu modelo Usuario
+        # Por simplicidad, asumimos que el usuario autenticado es un Usuario
+        try:
+            # Buscar usuario por correo (asumiendo que el username es el correo)
+            usuario = Usuario.objects.get(correo=request.user.username)
+            serializer = UserProfileSerializer(usuario)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        except Usuario.DoesNotExist:
+            return Response({
+                'error': 'Usuario no encontrado'
+            }, status=status.HTTP_404_NOT_FOUND)
+    
+    def put(self, request):
+        """Actualizar perfil del usuario autenticado."""
+        try:
+            usuario = Usuario.objects.get(correo=request.user.username)
+            serializer = UserProfileSerializer(usuario, data=request.data, partial=True)
+            if serializer.is_valid():
+                serializer.save()
+                return Response(serializer.data, status=status.HTTP_200_OK)
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        except Usuario.DoesNotExist:
+            return Response({
+                'error': 'Usuario no encontrado'
+            }, status=status.HTTP_404_NOT_FOUND)
+
+
+class RefreshTokenView(APIView):
+    """Vista para refrescar tokens JWT."""
+    
+    permission_classes = [AllowAny]
+    
+    def post(self, request):
+        """Refrescar token de acceso."""
+        try:
+            refresh_token = request.data.get('refresh_token')
+            if refresh_token:
+                token = RefreshToken(refresh_token)
+                return Response({
+                    'access': str(token.access_token)
+                }, status=status.HTTP_200_OK)
+            else:
+                return Response({
+                    'error': 'Refresh token requerido'
+                }, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as e:
+            return Response({
+                'error': 'Token inválido'
+            }, status=status.HTTP_400_BAD_REQUEST)

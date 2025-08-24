@@ -1,165 +1,152 @@
-# 🚀 Instrucciones Rápidas - Hotel Capri API
+# 🚀 Instrucciones Rápidas - Frontend React Hotel Capri
 
 ## Inicio Rápido
 
-### 1. Activar entorno virtual
+### 1. Navegar al directorio del frontend
 ```bash
-source venv/bin/activate
+cd capri_frontend
 ```
 
-### 2. Iniciar servidor
+### 2. Instalar dependencias (si no están instaladas)
 ```bash
+npm install
+```
+
+### 3. Iniciar el servidor de desarrollo
+```bash
+npm run dev
+```
+
+### 4. Abrir en el navegador
+- **Frontend React**: http://localhost:5173
+- **Backend Django**: http://localhost:8000/api/
+
+## 🔧 Configuración
+
+### Asegúrate de que el backend esté ejecutándose:
+```bash
+# En otra terminal, navegar al backend
+cd capri_backend
+source venv/bin/activate
 python manage.py runserver
 ```
 
-### 3. Acceder a la aplicación
-- **API Base**: http://localhost:8000/api/
-- **Admin Panel**: http://localhost:8000/admin/
-  - Usuario: `admin`
-  - Contraseña: `admin123`
+### Verificar que CORS esté configurado:
+El backend ya tiene configurado CORS para permitir peticiones desde:
+- http://localhost:5173
+- http://127.0.0.1:5173
 
-## 📋 Endpoints Principales
+## 📱 Funcionalidades Disponibles
 
-### Clientes
-- `GET /api/clientes/` - Listar clientes
-- `POST /api/clientes/` - Crear cliente
-- `GET /api/clientes/{id}/` - Obtener cliente específico
-- `PUT /api/clientes/{id}/` - Actualizar cliente
-- `DELETE /api/clientes/{id}/` - Eliminar cliente
+### ✅ Completadas:
+- **Dashboard** - Estadísticas en tiempo real
+- **Gestión de Reservas** - CRUD completo
+- **Navegación** - Sidebar y header responsivos
+- **Integración con API** - Conexión al backend
 
-### Habitaciones
-- `GET /api/habitaciones/` - Listar habitaciones
-- `GET /api/habitaciones/disponibles/` - Habitaciones disponibles
-- `GET /api/habitaciones/por_tipo/?tipo=suite` - Filtrar por tipo
+### 🔄 En Desarrollo:
+- Gestión de Habitaciones
+- Gestión de Clientes
+- Gestión de Servicios
+- Gestión de Pagos
 
-### Reservas
-- `GET /api/reservas/` - Listar reservas
-- `POST /api/reservas/` - Crear reserva
-- `GET /api/reservas/activas/` - Reservas confirmadas
-- `POST /api/reservas/{id}/cancelar/` - Cancelar reserva
+## 🎯 Uso de la Aplicación
 
-### Servicios
-- `GET /api/servicios/` - Listar servicios
-- `GET /api/servicios/por_precio/?precio_min=50&precio_max=200` - Por rango de precio
+### Dashboard
+- Muestra estadísticas del sistema
+- Reservas activas, habitaciones disponibles, total de clientes
 
-### Pagos
-- `GET /api/pagos/` - Listar pagos
-- `GET /api/pagos/exitosos/` - Pagos exitosos
+### Gestión de Reservas
+- **Ver todas las reservas** en una tabla
+- **Crear nueva reserva** con formulario
+- **Editar reserva** existente
+- **Cancelar reserva** (cambia estado a cancelada)
+- **Eliminar reserva** (borra permanentemente)
 
-## 🔧 Funcionalidades Especiales
+### Navegación
+- **Sidebar**: Menú completo con todas las secciones
+- **Header**: Navegación rápida y menú de usuario
+- **Responsive**: Funciona en móviles y desktop
 
-### Filtros y Búsqueda
-- **Búsqueda**: `?search=texto`
-- **Filtros**: `?estado=confirmada&tipo=suite`
-- **Ordenamiento**: `?ordering=-fecha_inicio`
-- **Paginación**: `?page=2`
+## 🔌 Conexión con el Backend
 
-### Ejemplos de Uso
+La aplicación se conecta automáticamente a:
+- **API Base**: http://localhost:8000/api
+- **Endpoints principales**:
+  - `/reservas/` - Gestión de reservas
+  - `/habitaciones/` - Gestión de habitaciones
+  - `/clientes/` - Gestión de clientes
+  - `/servicios/` - Gestión de servicios
 
-#### Crear un cliente
+## 🛠️ Scripts Disponibles
+
 ```bash
-curl -X POST http://localhost:8000/api/clientes/ \
-  -H "Content-Type: application/json" \
-  -d '{
-    "nombre": "Juan",
-    "apellido": "Pérez",
-    "correo": "juan.perez@email.com",
-    "telefono": "3001234567"
-  }'
+# Desarrollo
+npm run dev          # Iniciar servidor de desarrollo
+npm run build        # Construir para producción
+npm run preview      # Vista previa de la build
+npm run lint         # Ejecutar linter
 ```
 
-#### Crear una reserva
+## 🎨 Tecnologías Utilizadas
+
+- **React 18** - Biblioteca de UI
+- **Vite** - Herramienta de construcción
+- **Material-UI** - Componentes de UI
+- **React Router** - Enrutamiento
+- **Axios** - Cliente HTTP
+- **React Icons** - Iconos
+
+## 🔒 Autenticación
+
+La aplicación está preparada para autenticación:
+- Tokens se almacenan en localStorage
+- Se envían automáticamente en peticiones HTTP
+- Menú de usuario en el header
+
+## 📊 Estado del Proyecto
+
+### Frontend React:
+- ✅ **Dashboard** - Completado
+- ✅ **Gestión de Reservas** - Completado
+- 🔄 **Otras páginas** - En desarrollo
+
+### Backend Django:
+- ✅ **API REST** - Completada
+- ✅ **CORS** - Configurado
+- ✅ **Base de datos** - Con datos de ejemplo
+
+## 🚨 Solución de Problemas
+
+### Error de CORS:
+Si ves errores de CORS, asegúrate de que:
+1. El backend esté ejecutándose en http://localhost:8000
+2. CORS esté configurado correctamente
+3. El frontend esté en http://localhost:5173
+
+### Error de conexión a la API:
+1. Verifica que el backend esté ejecutándose
+2. Revisa la consola del navegador para errores
+3. Verifica la URL de la API en `src/services/api.js`
+
+### Error de dependencias:
 ```bash
-curl -X POST http://localhost:8000/api/reservas/ \
-  -H "Content-Type: application/json" \
-  -d '{
-    "fecha_inicio": "2025-01-15",
-    "fecha_fin": "2025-01-20",
-    "id_cliente": 1,
-    "id_habitacion": 1
-  }'
+# Reinstalar dependencias
+rm -rf node_modules package-lock.json
+npm install
 ```
-
-## 🛠️ Scripts Útiles
-
-### Crear superusuario
-```bash
-python manage.py createsuperuser
-```
-
-### Poblar datos de ejemplo
-```bash
-python populate_data.py
-```
-
-## 📊 Datos de Ejemplo Cargados
-
-- **4 Usuarios** (admin, recepcionista, gerente, limpieza)
-- **5 Clientes** con información completa
-- **8 Servicios** (WiFi, desayuno, limpieza, etc.)
-- **3 Habitaciones** (estándar, suite, premium)
-- **3 Reservas** con pagos asociados
-- **5 Dotaciones** para habitaciones
-
-## 🔄 Cambiar a MySQL
-
-1. Crear base de datos MySQL:
-```sql
-CREATE DATABASE hotel_capri24 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-2. Configurar variables de entorno en `.env`:
-```env
-DB_NAME=hotel_capri24
-DB_USER=tu_usuario
-DB_PASSWORD=tu_contraseña
-DB_HOST=localhost
-DB_PORT=3306
-```
-
-3. Cambiar configuración en `settings.py`:
-```python
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.mysql",
-        "NAME": config('DB_NAME'),
-        "USER": config('DB_USER'),
-        "PASSWORD": config('DB_PASSWORD'),
-        "HOST": config('DB_HOST'),
-        "PORT": config('DB_PORT'),
-        "OPTIONS": {"charset": "utf8mb4"},
-    }
-}
-```
-
-4. Ejecutar migraciones:
-```bash
-python manage.py migrate
-```
-
-## 🎯 Características Implementadas
-
-✅ **CRUD completo** para todos los modelos  
-✅ **API REST** con Django Rest Framework  
-✅ **Filtros y búsqueda** avanzada  
-✅ **Validaciones** de datos  
-✅ **Panel de administración** personalizado  
-✅ **Autenticación** y permisos  
-✅ **Paginación** automática  
-✅ **Documentación** completa  
-✅ **Datos de ejemplo** incluidos  
-✅ **Scripts de prueba** y utilidades  
-
-## 🚨 Notas Importantes
-
-- El sistema está configurado para usar SQLite por defecto
-- Para producción, cambiar a MySQL y configurar `DEBUG=False`
-- Las contraseñas de los usuarios de ejemplo son simples (cambiar en producción)
-- El superusuario por defecto es `admin/admin123`
 
 ## 📞 Soporte
 
-Si tienes problemas o preguntas, revisa:
-1. Los logs del servidor Django
-2. La documentación en `README.md`
-3. Los endpoints de la API directamente en el navegador
+Si tienes problemas:
+1. Revisa la consola del navegador (F12)
+2. Verifica que ambos servidores estén ejecutándose
+3. Revisa los logs del backend
+4. Consulta la documentación de Material-UI
+
+## 🔗 Enlaces Útiles
+
+- **Frontend**: http://localhost:5173
+- **Backend API**: http://localhost:8000/api/
+- **Admin Django**: http://localhost:8000/admin/
+- **Documentación Material-UI**: https://mui.com/
